@@ -1,0 +1,818 @@
+<!doctype html>
+<!--
+  SHLEEP — changelog
+  v1  2026-07-08  Initial build: night scene, auto-counting sheep (6s→10s pacing),
+                  screen dimming, optional hum + synthesized baa, eyes-closed mode,
+                  wake overlay with resume/reset/feedback (email + WhatsApp).
+  v2  2026-07-08  Renamed app from "Count with me" to "Shleep" (title, heading,
+                  email subject, feedback message).
+  v3  2026-07-08  Removed synthesized baa sound (sounded scary at night).
+                  Audio is now hum only; eyes-closed thump unchanged.
+  v4  2026-07-08  Sleep-science pass: sheep now pace at slow-breathing rhythm
+                  (8s→12s, ~one breath per sheep, no text cues); counter fades
+                  out permanently after 40 sheep (anti clock-watching); audio
+                  upgraded from oscillator hum to soft brown noise; new Good
+                  night button (fades to black, tap to wake); feedback links
+                  added to start screen and a new envelope control; start copy
+                  now covers Do Not Disturb, nap alarm guidance, lock-to-exit,
+                  and comfort-not-treatment note.
+  v5  2026-07-08  Copywriting pass modeled on Calm/Headspace tone (short lines,
+                  second person, permission-giving, gently boring, no urgency).
+                  Brand is now "Try Shleep" (shleep domain taken). All
+                  creator-message copy replaced with "Leave a review". New
+                  start subtitle, "Start counting" button, shorter guidance
+                  lines, warmer wake copy ("N sheep kept you company"),
+                  review email subject, updated eyes-closed hint.
+  v6  2026-07-08  Start screen reworked as a sleep ritual. Night scene now runs
+                  live from page load behind a translucent overlay (no menu,
+                  no loading). "Start counting" button replaced with a 5-second
+                  hold-to-begin ring: screen darkens and moon brightens as it
+                  fills, releasing early resets it gently. Tap fallback appears
+                  after two abandoned holds (accessibility). Guidance paragraphs
+                  replaced with three icon + label pairs. Medical disclaimer
+                  removed entirely per request.
+  v7  2026-07-08  Hardening + accessibility + responsive pass.
+                  - hold ring now uses pointer capture: a shifting thumb no
+                    longer cancels the hold (pointerleave bug)
+                  - iOS long-press callout/selection suppressed on the ring
+                  - wake overlay is a real dialog: role, aria-modal, focus moves
+                    in and returns, Escape closes it
+                  - overlays scroll on short/landscape screens; safe-area insets
+                    respected; 100dvh so iOS toolbars don't clip the scene
+                  - scene scales up on tablet/desktop (sheep, moon, fence)
+                  - meta description, Open Graph and Twitter card tags for
+                    WhatsApp/Twitter link previews
+                  - add-to-home-screen meta tags (installs as a standalone app)
+  v8  2026-07-08  Brand assets. Moon-crescent mark (matches the in-app moon):
+                  inlined SVG favicon (works even in a single-file deploy),
+                  180/192/512 PNG icons for home screen, web manifest for
+                  standalone install, and a 1200x630 share-preview image wired
+                  to og:image and twitter:image. Icon/manifest/share files are
+                  separate assets — deploy the whole folder, not just the HTML.
+  v9  2026-07-08  Fixed the count "freezing" at 40. Replaced the hard cap +
+                  abrupt 20s fade with a gradual bloom-and-recede: the number
+                  blooms softly with each sheep and grows fainter as the count
+                  climbs (25 -> 45), dissolving smoothly into the dark instead
+                  of stopping dead on 40. Counting still continues silently so
+                  no rising scoreboard. Reset now clears the settle timer.
+  v10 2026-07-08  Pre-launch quick wins from the audit.
+                  #1 Battery: the render loop can now fully stop (0 CPU), not
+                     just pause. It stops on "Good night" (after the fade) and
+                     whenever the tab/app is hidden or the phone locks; it
+                     restarts on tap/return. No more all-night animation.
+                  #2 Share previews: og:url / og:image / twitter:image are now
+                     relative, so previews work on any domain, not just the
+                     hardcoded Netlify URL.
+                  #3 Screen readers: added a polite aria-live status that gives
+                     one calm confirmation on begin (the climbing number stays
+                     hidden), so blind users aren't met with silence.
+                  #4 Contrast: raised the faintest text opacities (guidance,
+                     tiny notes, version) toward WCAG AA legibility.
+  v11 2026-07-08  Added the "Featured on Startuups" directory badge to the start
+                  screen (hides once the flock begins). Links to the Startuups
+                  project page.
+  v12 2026-07-08  Removed the Startuups badge completely (markup + CSS) — back
+                  to a fully self-contained, no-external-requests start screen.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1026">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InMiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDcwYjFjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTExODM0Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPG1hc2sgaWQ9ImMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0iYmxhY2siLz4KICAgICAgPGNpcmNsZSBjeD0iMjcwIiBjeT0iMjU2IiByPSIxNTAiIGZpbGw9IndoaXRlIi8+CiAgICAgIDxjaXJjbGUgY3g9IjMzMCIgY3k9IjIxMiIgcj0iMTMyIiBmaWxsPSJibGFjayIvPgogICAgPC9tYXNrPgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCNzKSIvPgogIDxjaXJjbGUgY3g9IjE0MCIgY3k9IjE1MCIgcj0iMTAiIGZpbGw9IiNjZGI5OGYiIG9wYWNpdHk9IjAuNSIvPgogIDxjaXJjbGUgY3g9IjQwMCIgY3k9IjM4MCIgcj0iOCIgZmlsbD0iI2NkYjk4ZiIgb3BhY2l0eT0iMC40Ii8+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIG1hc2s9InVybCgjYykiIGZpbGw9IiNlMmI0ODIiLz4KPC9zdmc+Cg==">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Can't sleep? Watch a slow flock cross a fence at the pace of calm breathing. No login, no score, nothing to do.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shleep">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Try Shleep">
+<meta property="og:url" content="/">
+<meta property="og:image" content="og-image.png">
+<meta property="og:description" content="Can't sleep? Watch a slow flock cross a fence at the pace of calm breathing. Nothing to win. Just sheep.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Try Shleep">
+<meta name="twitter:image" content="og-image.png">
+<meta name="twitter:description" content="Can't sleep? Watch a slow flock cross a fence at the pace of calm breathing. Nothing to win. Just sheep.">
+<title>Try Shleep — sheep for sleepless nights</title>
+<style>
+  :root{
+    --sky-top:#070b1c;
+    --sky-mid:#0b1026;
+    --sky-low:#111834;
+    --hill-back:#10162e;
+    --hill-front:#0c1226;
+    --amber:#e2b482;
+    --amber-dim:#c9a06e;
+    --wool:#b9b0a0;
+    --ink:#2b3049;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  @supports (height:100dvh){ html,body{height:100dvh} }
+  body{
+    background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 55%,var(--sky-low) 100%);
+    font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
+    color:var(--amber);
+    user-select:none;-webkit-user-select:none;
+    position:fixed;inset:0;
+  }
+  /* ---------- scene ---------- */
+  #scene{position:absolute;inset:0;overflow:hidden}
+  .star{position:absolute;border-radius:50%;background:#cdb98f;opacity:.35;
+    animation:twinkle var(--tw,10s) ease-in-out infinite alternate}
+  @keyframes twinkle{from{opacity:.12}to{opacity:.5}}
+  #moon{
+    position:absolute;top:9%;right:12%;width:64px;height:64px;border-radius:50%;
+    box-shadow:inset -16px 8px 0 0 var(--amber), 0 0 60px 8px rgba(226,180,130,.10);
+    transform:rotate(-18deg);
+  }
+  .hill{position:absolute;left:-5%;width:110%;border-radius:50% 50% 0 0}
+  #hillBack{bottom:0;height:34%;background:var(--hill-back)}
+  #hillFront{bottom:-6%;height:30%;background:var(--hill-front)}
+  #fence{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);}
+  #sheep{position:absolute;bottom:19%;left:-20%;will-change:transform,left}
+  /* ---------- count ---------- */
+  #count{
+    position:absolute;top:16%;left:0;right:0;text-align:center;
+    font-size:min(22vw,110px);font-weight:200;letter-spacing:.04em;
+    color:var(--amber-dim);opacity:.16;transition:none;
+  }
+  #count.pulse{animation:pulse 3.4s ease-out}
+  @keyframes pulse{0%{opacity:.16}18%{opacity:.5}100%{opacity:.16}}
+  /* ---------- dimmer ---------- */
+  #dimmer{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    background:rgba(7,11,28,.92);gap:14px;z-index:20;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:max(28px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right))
+            max(28px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
+  }
+  .hidden{display:none!important}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  /* start overlay is translucent — the night is already happening behind it */
+  #startScreen{
+    background:linear-gradient(180deg,
+      rgba(7,11,28,.94) 0%,
+      rgba(7,11,28,.88) 40%,
+      rgba(7,11,28,.62) 72%,
+      rgba(7,11,28,.30) 100%);
+  }
+  /* ---------- hold to begin ---------- */
+  #holdDim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:19}
+  #holdDim.release{transition:opacity 1.8s}
+  #moon{transition:filter .12s linear}
+  #moon.release{transition:filter 2s ease-out}
+  .hold{
+    position:relative;width:148px;height:148px;border-radius:50%;
+    border:none;background:transparent;padding:0;cursor:pointer;
+    margin-top:6px;touch-action:none;flex:none;
+    -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  }
+  #holdRing{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(var(--amber) 0deg, rgba(226,180,130,.14) 0deg);
+  }
+  #holdInner{
+    position:absolute;inset:7px;border-radius:50%;
+    background:rgba(9,13,32,.94);
+    border:1px solid rgba(226,180,130,.18);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--amber);font-family:inherit;
+  }
+  #holdInner .big{font-size:19px;font-weight:300;letter-spacing:.05em}
+  #holdInner .small{font-size:12px;opacity:.68;margin-top:4px;letter-spacing:.04em}
+  .hold:focus-visible{outline:2px solid var(--amber);outline-offset:6px;border-radius:50%}
+  /* ---------- icon guidance ---------- */
+  .guide{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+  .guide div{
+    display:flex;align-items:center;gap:10px;justify-content:flex-start;
+    font-size:13px;color:var(--amber-dim);opacity:.82;letter-spacing:.02em;
+  }
+  .guide span.g{font-size:15px;width:20px;text-align:center;opacity:.85}
+  h1{font-weight:300;font-size:clamp(28px,8vw,42px);letter-spacing:.06em;color:var(--amber)}
+  .sub{color:var(--amber-dim);opacity:.8;font-weight:300;font-size:16px;max-width:320px;line-height:1.5}
+  .btn{
+    display:block;width:min(78vw,300px);padding:16px 20px;margin-top:6px;
+    background:rgba(226,180,130,.10);border:1px solid rgba(226,180,130,.35);
+    border-radius:16px;color:var(--amber);font-size:17px;font-weight:400;
+    letter-spacing:.03em;cursor:pointer;text-decoration:none;font-family:inherit;
+  }
+  .btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .btn.primary{background:rgba(226,180,130,.20)}
+  .btn.quiet{border-color:rgba(226,180,130,.15);color:var(--amber-dim);font-size:15px}
+  .tiny{font-size:13px;color:var(--amber-dim);opacity:.75;max-width:300px;line-height:1.6;margin-top:10px}
+  /* ---------- corner controls ---------- */
+  #controls{
+    position:absolute;bottom:max(18px,env(safe-area-inset-bottom));right:18px;
+    display:flex;gap:10px;z-index:15;opacity:0;transition:opacity .8s;pointer-events:none;
+  }
+  #controls.show{opacity:.55;pointer-events:auto}
+  .ctl{
+    width:46px;height:46px;border-radius:50%;
+    background:rgba(226,180,130,.08);border:1px solid rgba(226,180,130,.28);
+    color:var(--amber);font-size:18px;cursor:pointer;font-family:inherit;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ctl.on{background:rgba(226,180,130,.28)}
+  /* ---------- good night screen ---------- */
+  #sleepScreen{
+    position:absolute;inset:0;background:#000;z-index:30;
+    opacity:0;pointer-events:none;transition:opacity 2.5s;
+  }
+  #sleepScreen.show{opacity:1;pointer-events:auto}
+  /* ---------- link row ---------- */
+  .linkrow a{color:var(--amber-dim);text-decoration:underline;text-underline-offset:3px}
+  /* ---------- eyes-closed mode ---------- */
+  body.eyes #scene,body.eyes #count{opacity:.03}
+  body.eyes{background:#020308}
+  #eyesHint{
+    position:absolute;top:45%;left:0;right:0;text-align:center;z-index:5;
+    color:var(--amber-dim);opacity:0;font-weight:300;font-size:15px;transition:opacity 1s;
+  }
+  body.eyes #eyesHint{opacity:.28}
+  @media (prefers-reduced-motion:reduce){
+    .star{animation:none;opacity:.3}
+    #count.pulse{animation:none;opacity:.35}
+  }
+  /* ---------- responsive ---------- */
+  /* sheep scales with the viewport instead of sitting at a fixed 92px */
+  #sheep{width:clamp(80px,24vw,150px)}
+  /* short screens: landscape phones, split view. Nothing should be unreachable. */
+  @media (max-height:560px){
+    .overlay{justify-content:flex-start;gap:10px}
+    h1{font-size:26px}
+    .sub{font-size:14px;max-width:420px}
+    .hold{width:104px;height:104px}
+    #holdInner .big{font-size:16px}
+    #holdInner .small{font-size:11px}
+    .guide{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 16px}
+    .guide div{font-size:12px}
+  }
+  /* tablets and desktops: the night should fill the room, not float in a corner */
+  @media (min-width:900px){
+    #moon{width:88px;height:88px;box-shadow:inset -22px 11px 0 0 var(--amber),0 0 90px 12px rgba(226,180,130,.10)}
+    #fence{transform:translateX(-50%) scale(1.45)}
+    .sub{max-width:420px;font-size:17px}
+  }
+  @media (min-width:1400px){
+    #fence{transform:translateX(-50%) scale(1.8)}
+  }
+</style>
+</head>
+<body>
+
+<div id="scene" aria-hidden="true">
+  <div id="stars"></div>
+  <div id="moon"></div>
+  <div id="hillBack" class="hill"></div>
+  <div id="hillFront" class="hill"></div>
+  <svg id="fence" width="150" height="66" viewBox="0 0 150 66">
+    <g stroke="#1c2340" stroke-width="7" stroke-linecap="round">
+      <line x1="15" y1="10" x2="15" y2="64"/>
+      <line x1="75" y1="6"  x2="75" y2="64"/>
+      <line x1="135" y1="10" x2="135" y2="64"/>
+      <line x1="4" y1="24" x2="146" y2="20"/>
+      <line x1="4" y1="46" x2="146" y2="42"/>
+    </g>
+  </svg>
+  <svg id="sheep" viewBox="0 0 100 62" aria-hidden="true">
+    <g id="legs" stroke="#232842" stroke-width="5" stroke-linecap="round">
+      <line id="legA" x1="34" y1="44" x2="34" y2="58"/>
+      <line id="legB" x1="64" y1="44" x2="64" y2="58"/>
+    </g>
+    <g fill="#b3aa99">
+      <circle cx="30" cy="32" r="15"/>
+      <circle cx="48" cy="26" r="17"/>
+      <circle cx="66" cy="32" r="15"/>
+      <circle cx="48" cy="38" r="16"/>
+    </g>
+    <circle cx="80" cy="24" r="10" fill="#232842"/>
+    <ellipse cx="73" cy="17" rx="6" ry="4" fill="#232842" transform="rotate(-30 73 17)"/>
+    <circle cx="84" cy="22" r="1.6" fill="#0b1026"/>
+  </svg>
+  <div id="count">0</div>
+</div>
+
+<div id="eyesHint">rest your eyes — the flock keeps going</div>
+<div id="dimmer"></div>
+<div id="holdDim"></div>
+<p id="srStatus" class="sr-only" role="status" aria-live="polite"></p>
+
+<!-- corner controls -->
+<div id="controls">
+  <button class="ctl" id="btnPause" aria-label="Pause">⏸</button>
+  <button class="ctl" id="btnAudio" aria-label="Sound off">🔇</button>
+  <button class="ctl" id="btnEyes" aria-label="Eyes-closed mode">🌑</button>
+  <button class="ctl" id="btnMsg" aria-label="Leave a review">✉</button>
+  <button class="ctl" id="btnNight" aria-label="Good night">🌙</button>
+</div>
+
+<div id="sleepScreen" aria-hidden="true"></div>
+
+<!-- start screen -->
+<div id="startScreen" class="overlay">
+  <h1>Try Shleep</h1>
+  <p class="sub">Can't sleep? That's okay. Watch the flock. Breathe with the sheep. There's nothing to do here.</p>
+
+  <button class="hold" id="btnBegin" aria-label="Hold for five seconds to begin">
+    <span id="holdRing"></span>
+    <span id="holdInner">
+      <span class="big">Hold</span>
+      <span class="small">to begin</span>
+    </span>
+  </button>
+  <button class="btn quiet hidden" id="btnTap">or tap to start</button>
+
+  <div class="guide">
+    <div><span class="g">🌙</span> Do Not Disturb on</div>
+    <div><span class="g">⏰</span> Napping? Set an alarm</div>
+    <div><span class="g">🔒</span> Lock to leave</div>
+  </div>
+
+  <p class="tiny linkrow">Enjoyed it? Leave a review: <a id="linkMail2" target="_blank" rel="noopener">Email</a> · <a id="linkWa2" target="_blank" rel="noopener">WhatsApp</a></p>
+  <p class="tiny" style="opacity:.5">Shleep v12</p>
+</div>
+
+<!-- wake overlay -->
+<div id="wakeScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wakeTitle" tabindex="-1">
+  <h1 id="wakeTitle">Welcome back</h1>
+  <p class="sub" id="wakeCount"></p>
+  <div id="wakeMain">
+    <button class="btn primary" id="btnResume">Keep counting</button>
+    <button class="btn" id="btnReset">Start over</button>
+    <button class="btn quiet" id="btnThanks">Leave a review</button>
+  </div>
+  <div id="wakeThanks" class="hidden">
+    <a class="btn primary" id="linkMail" target="_blank" rel="noopener">Email Emeka</a>
+    <a class="btn" id="linkWa" target="_blank" rel="noopener">WhatsApp Emeka</a>
+    <button class="btn quiet" id="btnBack">Back</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------- state ---------- */
+  var running=false, paused=false, eyes=false, audioOn=false;
+  var previewing=true;      // scene runs before "begin"; no counting yet
+  var sleeping=false;       // good-night screen up; animation loop stopped
+  var elapsed=0;            // seconds of active running time
+  var cycleT=0;             // seconds into current sheep cycle
+  var count=0, counted=false;
+  var lastFrame=null, lastTouch=Date.now();
+  var IDLE_WAKE=120000;     // 2 min idle -> wake overlay on tap
+
+  var sheep=document.getElementById("sheep");
+  var legA=document.getElementById("legA"), legB=document.getElementById("legB");
+  var countEl=document.getElementById("count");
+  var dimmer=document.getElementById("dimmer");
+  var controls=document.getElementById("controls");
+  var scene=document.getElementById("scene");
+
+  /* ---------- stars ---------- */
+  (function(){
+    var wrap=document.getElementById("stars");
+    for(var i=0;i<46;i++){
+      var s=document.createElement("div");
+      s.className="star";
+      s.style.left=(Math.random()*100)+"%";
+      s.style.top=(Math.random()*62)+"%";
+      var sz=(1+Math.random()*1.6).toFixed(1);
+      s.style.width=sz+"px"; s.style.height=sz+"px";
+      s.style.setProperty("--tw",(7+Math.random()*9).toFixed(1)+"s");
+      s.style.animationDelay=(-Math.random()*12).toFixed(1)+"s";
+      wrap.appendChild(s);
+    }
+  })();
+
+  /* ---------- audio (Web Audio, generated, no files) ---------- */
+  var ac=null, noiseGain=null;
+  function ensureAudio(){
+    if(ac) return;
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    ac=new AC();
+    noiseGain=ac.createGain(); noiseGain.gain.value=0; noiseGain.connect(ac.destination);
+    // brown noise: integrated white noise, lowpassed — deep, steady, ocean-like
+    var len=ac.sampleRate*8;
+    var buf=ac.createBuffer(1,len,ac.sampleRate);
+    var d=buf.getChannelData(0), last=0, i;
+    for(i=0;i<len;i++){
+      var w=Math.random()*2-1;
+      last=(last+0.02*w)/1.02;
+      d[i]=last*3.5;
+    }
+    // crossfade tail into head so the loop has no click
+    var fade=Math.floor(ac.sampleRate*0.1);
+    for(i=0;i<fade;i++){
+      var t=i/fade;
+      d[len-fade+i]=d[len-fade+i]*(1-t)+d[i]*t;
+    }
+    var src=ac.createBufferSource(); src.buffer=buf; src.loop=true;
+    var f=ac.createBiquadFilter(); f.type="lowpass"; f.frequency.value=420;
+    var lfo=ac.createOscillator(); lfo.frequency.value=0.05;
+    var lfoG=ac.createGain(); lfoG.gain.value=0.015;
+    lfo.connect(lfoG); lfoG.connect(noiseGain.gain);
+    src.connect(f); f.connect(noiseGain);
+    src.start(); lfo.start();
+  }
+  function setNoise(on){
+    if(!ac||!noiseGain) return;
+    var t=ac.currentTime;
+    noiseGain.gain.cancelScheduledValues(t);
+    noiseGain.gain.linearRampToValueAtTime(on?0.07:0, t+2.5);
+  }
+  function thump(){
+    if(!ac||!audioOn) return;
+    var t=ac.currentTime;
+    var o=ac.createOscillator(); o.type="sine"; o.frequency.value=88;
+    var g=ac.createGain();
+    g.gain.setValueAtTime(0.06,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t+0.32);
+  }
+
+  /* ---------- sheep motion ---------- */
+  function cycleDuration(){
+    // one sheep = one slow breath: 8s (~7 breaths/min) easing
+    // to 12s (~5 breaths/min) over 15 minutes
+    var k=Math.min(elapsed/900,1);
+    return 8+4*k;
+  }
+  function positionSheep(p){
+    // p in [0,1): walk in, jump, walk out
+    var x,y=0,walking=true;
+    if(p<0.42){ x=-14+(40-(-14))*(p/0.42); }
+    else if(p<0.58){
+      var t=(p-0.42)/0.16;
+      x=40+20*t;
+      y=-96*Math.sin(Math.PI*t);
+      walking=false;
+    }
+    else{ x=60+(114-60)*((p-0.58)/0.42); }
+    sheep.style.left=x+"%";
+    sheep.style.transform="translateY("+y.toFixed(1)+"px)";
+    // gentle leg bob while walking
+    var bob=walking?Math.sin(p*90)*4:6;
+    legA.setAttribute("y2",(58-Math.max(0,bob)).toFixed(1));
+    legB.setAttribute("y2",(58-Math.max(0,-bob)).toFixed(1));
+    // count on landing
+    if(p>=0.58&&!counted&&!previewing){
+      counted=true;
+      count++;
+      showCount();
+      if(eyes){
+        thump();
+        if(navigator.vibrate) navigator.vibrate(70);
+      }
+    }
+    if(p<0.1) counted=false;
+  }
+
+  /* The number blooms softly with each sheep, then settles dim. As the count
+     climbs it recedes — every bloom a little fainter — until it dissolves into
+     the dark entirely. Counting continues silently after that, so a rising
+     number never becomes the "I'm still awake" scoreboard that keeps people up.
+     A smooth slope, not a cliff at 40. */
+  var FADE_START=25;   // the number starts receding here
+  var FADE_END=45;     // fully gone here; still counting, just unseen
+  var countRestTimer=null;
+  function countVisibility(){
+    if(count<=FADE_START) return 1;
+    if(count>=FADE_END) return 0;
+    return (FADE_END-count)/(FADE_END-FADE_START);
+  }
+  function showCount(){
+    var vis=countVisibility();
+    clearTimeout(countRestTimer);
+    if(vis<=0){
+      countEl.style.transition="opacity 3s linear";
+      countEl.style.opacity="0";
+      return;
+    }
+    countEl.textContent=count;
+    // bloom up to a scaled peak...
+    countEl.style.transition="opacity .8s ease-out";
+    countEl.style.opacity=(0.5*vis).toFixed(3);
+    // ...then settle to a scaled dim rest a beat later
+    countRestTimer=setTimeout(function(){
+      countEl.style.transition="opacity 2.6s ease-in";
+      countEl.style.opacity=(0.14*vis).toFixed(3);
+    },820);
+  }
+
+  /* ---------- main loop ---------- */
+  // The loop can be fully stopped (not just paused) so the phone isn't
+  // animating all night. It stops on "Good night" and whenever the tab is
+  // hidden, and restarts on the next interaction.
+  var loopOn=false;
+  function frame(now){
+    if(!loopOn) return;                 // stopped: no new frame is queued
+    if(running&&!paused&&!sleeping){
+      if(lastFrame!=null){
+        var dt=Math.min((now-lastFrame)/1000,0.1); // ignore gaps (screen off)
+        cycleT+=dt;
+        if(!previewing){
+          elapsed+=dt;
+          dimmer.style.opacity=Math.min(elapsed/600,1)*0.6;
+        }
+        var d=cycleDuration();
+        if(cycleT>=d) cycleT-=d;
+        positionSheep(cycleT/d);
+      }
+      lastFrame=now;
+    }else{
+      lastFrame=null;
+    }
+    requestAnimationFrame(frame);
+  }
+  function startLoop(){
+    if(loopOn) return;
+    loopOn=true; lastFrame=null;
+    requestAnimationFrame(frame);
+  }
+  function stopLoop(){ loopOn=false; }   // no more frames queued -> 0% CPU
+  // Pause the render loop while the tab/app is hidden or the phone is locked,
+  // and while the good-night black screen is up. Resume when we come back.
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden) stopLoop();
+    else if(running&&!sleeping) startLoop();
+  });
+
+  /* ---------- controls ---------- */
+  var ctlTimer=null;
+  function showControls(){
+    controls.classList.add("show");
+    clearTimeout(ctlTimer);
+    ctlTimer=setTimeout(function(){controls.classList.remove("show");},5000);
+  }
+  var btnPause=document.getElementById("btnPause");
+  var btnAudio=document.getElementById("btnAudio");
+  var btnEyes=document.getElementById("btnEyes");
+
+  btnPause.addEventListener("click",function(e){
+    e.stopPropagation();
+    paused=!paused;
+    btnPause.textContent=paused?"▶":"⏸";
+    btnPause.setAttribute("aria-label",paused?"Resume":"Pause");
+    if(ac) setNoise(audioOn&&!paused);
+    showControls();
+  });
+  btnAudio.addEventListener("click",function(e){
+    e.stopPropagation();
+    ensureAudio();
+    if(ac&&ac.state==="suspended") ac.resume();
+    audioOn=!audioOn;
+    btnAudio.textContent=audioOn?"🔈":"🔇";
+    btnAudio.classList.toggle("on",audioOn);
+    btnAudio.setAttribute("aria-label",audioOn?"Sound on":"Sound off");
+    setNoise(audioOn&&!paused);
+    showControls();
+  });
+  btnEyes.addEventListener("click",function(e){
+    e.stopPropagation();
+    eyes=!eyes;
+    document.body.classList.toggle("eyes",eyes);
+    btnEyes.classList.toggle("on",eyes);
+    showControls();
+  });
+
+  /* ---------- tap handling / wake ---------- */
+  var wakeScreen=document.getElementById("wakeScreen");
+  var wakeCountEl=document.getElementById("wakeCount");
+  var wakeMain=document.getElementById("wakeMain");
+  var wakeThanks=document.getElementById("wakeThanks");
+
+  document.body.addEventListener("pointerdown",function(e){
+    if(!running||previewing) return;
+    if(e.target.closest(".overlay")||e.target.closest("#controls")) { lastTouch=Date.now(); return; }
+    var idle=Date.now()-lastTouch;
+    lastTouch=Date.now();
+    if(idle>IDLE_WAKE){
+      openWake();
+    }else{
+      showControls();
+    }
+  });
+
+  function openWake(){
+    paused=true;
+    if(ac) setNoise(false);
+    wakeCountEl.textContent=count+" sheep kept you company.";
+    wakeMain.classList.remove("hidden");
+    wakeThanks.classList.add("hidden");
+    wakeScreen.classList.remove("hidden");
+    focusInto("btnResume");
+  }
+  /* focus moves into the dialog and comes back out — screen reader and
+     keyboard users should never be stranded behind an invisible overlay */
+  var lastFocused=null;
+  function focusInto(id){
+    lastFocused=document.activeElement;
+    var el=document.getElementById(id);
+    if(el&&el.focus) requestAnimationFrame(function(){ try{ el.focus(); }catch(_){} });
+  }
+  function closeWake(){
+    wakeScreen.classList.add("hidden");
+    if(lastFocused&&lastFocused.focus){ try{ lastFocused.focus(); }catch(_){} }
+    lastFocused=null;
+  }
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="Escape") return;
+    if(!wakeScreen.classList.contains("hidden")){
+      closeWake(); paused=false; btnPause.textContent="⏸";
+      if(ac) setNoise(audioOn);
+    }else if(sleepScreen.classList.contains("show")){
+      sleepScreen.classList.remove("show");
+      clearTimeout(sleepStopTimer);
+      sleeping=false;
+      startLoop();
+    }
+  });
+  document.getElementById("btnResume").addEventListener("click",function(){
+    closeWake();
+    paused=false;
+    btnPause.textContent="⏸";
+    if(ac) setNoise(audioOn);
+  });
+  document.getElementById("btnReset").addEventListener("click",function(){
+    count=0; elapsed=0; cycleT=0; counted=false;
+    clearTimeout(countRestTimer);
+    countEl.textContent="0";
+    countEl.style.transition="";
+    countEl.style.opacity="";
+    dimmer.style.opacity=0;
+    closeWake();
+    paused=false;
+    btnPause.textContent="⏸";
+    if(ac) setNoise(audioOn);
+  });
+  document.getElementById("btnThanks").addEventListener("click",function(){
+    refreshLinks();
+    wakeMain.classList.add("hidden");
+    wakeThanks.classList.remove("hidden");
+    focusInto("linkMail");
+  });
+  document.getElementById("btnBack").addEventListener("click",function(){
+    wakeThanks.classList.add("hidden");
+    wakeMain.classList.remove("hidden");
+    focusInto("btnResume");
+  });
+
+  /* ---------- message button (anytime access) ---------- */
+  document.getElementById("btnMsg").addEventListener("click",function(e){
+    e.stopPropagation();
+    refreshLinks();
+    paused=true;
+    if(ac) setNoise(false);
+    wakeCountEl.textContent=count>0?(count+" sheep so far."):"";
+    wakeMain.classList.add("hidden");
+    wakeThanks.classList.remove("hidden");
+    wakeScreen.classList.remove("hidden");
+    focusInto("linkMail");
+  });
+
+  /* ---------- good night (the designed exit) ---------- */
+  var sleepScreen=document.getElementById("sleepScreen");
+  var sleepStopTimer=null;
+  document.getElementById("btnNight").addEventListener("click",function(e){
+    e.stopPropagation();
+    // fade to black, then STOP animating — the phone shouldn't run the scene
+    // all night. Noise (if on) keeps going; a tap wakes everything back up.
+    sleepScreen.classList.add("show");
+    lastTouch=Date.now();
+    sleeping=true;
+    clearTimeout(sleepStopTimer);
+    sleepStopTimer=setTimeout(stopLoop,2600); // stop after the 2.5s fade finishes
+  });
+  sleepScreen.addEventListener("pointerdown",function(e){
+    e.stopPropagation();
+    clearTimeout(sleepStopTimer);
+    sleepScreen.classList.remove("show");
+    sleeping=false;
+    startLoop();
+    lastTouch=Date.now();
+    openWake();
+  });
+
+  /* ---------- feedback links ---------- */
+  function feedbackText(){
+    if(count>0){
+      return "Hi Emeka! Shleep walked "+count+" sheep past me last night. My review: ";
+    }
+    return "Hi Emeka! I tried Shleep. My review: ";
+  }
+  function refreshLinks(){
+    var mail="mailto:Emeka.victor.ugochukwu@gmail.com?subject="+
+      encodeURIComponent("Shleep review")+
+      "&body="+encodeURIComponent(feedbackText());
+    var wa="https://wa.me/2349059371877?text="+encodeURIComponent(feedbackText());
+    document.getElementById("linkMail").href=mail;
+    document.getElementById("linkWa").href=wa;
+    document.getElementById("linkMail2").href=mail;
+    document.getElementById("linkWa2").href=wa;
+  }
+  refreshLinks();
+
+  /* ---------- hold to begin (the ritual) ---------- */
+  // Five seconds of holding still is roughly one slow exhale. Repeated
+  // nightly, the same opening becomes a cue the brain learns to read.
+  var HOLD_MS=5000;
+  var holdBtn=document.getElementById("btnBegin");
+  var holdRing=document.getElementById("holdRing");
+  var holdDim=document.getElementById("holdDim");
+  var moon=document.getElementById("moon");
+  var tapBtn=document.getElementById("btnTap");
+  var holding=false, holdStart=0, holdP=0, abandoned=0, holdRAF=null;
+
+  function paintHold(p){
+    holdP=p;
+    holdRing.style.background=
+      "conic-gradient(var(--amber) "+(p*360).toFixed(1)+"deg, rgba(226,180,130,.14) 0deg)";
+    holdDim.style.opacity=(p*0.5).toFixed(3);
+    moon.style.filter="brightness("+(1+p*0.9).toFixed(2)+")";
+  }
+  function holdTick(now){
+    if(!holding) return;
+    var p=Math.min((now-holdStart)/HOLD_MS,1);
+    paintHold(p);
+    if(p>=1){ holding=false; begin(); return; }
+    holdRAF=requestAnimationFrame(holdTick);
+  }
+  function decay(){
+    // let go early — ease back down, no penalty, no message
+    if(holding) return;
+    holdP=Math.max(0,holdP-0.035);
+    paintHold(holdP);
+    if(holdP>0) requestAnimationFrame(decay);
+  }
+  function startHold(e){
+    if(e) e.preventDefault();
+    if(previewing===false||holding) return;
+    // capture the pointer: on a real thumb, tiny movements used to fire
+    // pointerleave and silently kill the hold. Now the ring owns the finger.
+    if(e&&e.pointerId!=null&&holdBtn.setPointerCapture){
+      try{ holdBtn.setPointerCapture(e.pointerId); }catch(_){}
+    }
+    holding=true; holdStart=performance.now()-holdP*HOLD_MS;
+    cancelAnimationFrame(holdRAF);
+    holdRAF=requestAnimationFrame(holdTick);
+  }
+  function endHold(){
+    if(!holding) return;
+    holding=false;
+    cancelAnimationFrame(holdRAF);
+    abandoned++;
+    if(abandoned>=2) tapBtn.classList.remove("hidden"); // never lock anyone out
+    requestAnimationFrame(decay);
+  }
+  holdBtn.addEventListener("pointerdown",startHold);
+  holdBtn.addEventListener("pointerup",endHold);
+  holdBtn.addEventListener("pointercancel",endHold);
+  holdBtn.addEventListener("contextmenu",function(e){ e.preventDefault(); }); // no iOS callout
+  holdBtn.addEventListener("keydown",function(e){
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); begin(); }
+  });
+  tapBtn.addEventListener("click",function(e){ e.stopPropagation(); begin(); });
+
+  function begin(){
+    if(!previewing) return;
+    previewing=false;
+    holding=false;
+    cancelAnimationFrame(holdRAF);
+    // release the hold darkness and the moon glow slowly, not with a snap
+    holdDim.classList.add("release");
+    holdDim.style.opacity=0;
+    moon.classList.add("release");
+    moon.style.filter="";
+    document.getElementById("startScreen").classList.add("hidden");
+    count=0; elapsed=0; counted=false;
+    countEl.textContent="0";
+    countEl.style.opacity="";
+    lastTouch=Date.now();
+    showControls();
+    // the scene is aria-hidden, so a screen-reader user would otherwise hear
+    // nothing. Give one calm confirmation — without exposing the climbing count.
+    var sr=document.getElementById("srStatus");
+    if(sr) sr.textContent="Counting sheep. Breathe slowly and rest.";
+    startLoop();
+  }
+
+  /* the night is already happening — start the scene before anyone presses anything */
+  running=true;
+  countEl.style.opacity="0";
+  paintHold(0);
+  startLoop();
+})();
+</script>
+</body>
+</html>
